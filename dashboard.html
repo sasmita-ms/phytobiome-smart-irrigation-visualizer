@@ -1,0 +1,574 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Phytobiome Ragi Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #050816;
+      --card: #0f172a;
+      --accent: #22c55e;
+      --accent-soft: rgba(34,197,94,0.15);
+      --danger: #f97373;
+      --warn: #eab308;
+      --text-main: #e5e7eb;
+      --text-muted: #9ca3af;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Poppins', sans-serif;
+      background: radial-gradient(circle at top, #1e293b 0, #020617 55%);
+      color: var(--text-main);
+    }
+    header {
+      padding: 16px 32px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      border-bottom:1px solid rgba(148,163,184,0.3);
+      backdrop-filter: blur(12px);
+      position:sticky;
+      top:0;
+      z-index:10;
+    }
+    header h1 {
+      margin:0;
+      font-size:24px;
+      font-weight:600;
+      display:flex;
+      align-items:center;
+      gap:10px;
+    }
+    header span.badge {
+      font-size:11px;
+      padding:2px 8px;
+      border-radius:999px;
+      background:rgba(34,197,94,0.15);
+      border:1px solid rgba(34,197,94,0.7);
+      color:#bbf7d0;
+    }
+    main {
+      padding:16px 32px 32px;
+      max-width:1200px;
+      margin:0 auto;
+    }
+    .layout {
+      display:grid;
+      grid-template-columns:2fr 1.5fr;
+      gap:18px;
+    }
+    @media (max-width:900px) {
+      .layout { grid-template-columns:1fr; }
+    }
+    .card {
+      background: linear-gradient(135deg, rgba(15,23,42,0.95), rgba(15,23,42,0.85));
+      border-radius:16px;
+      padding:16px 18px;
+      border:1px solid rgba(148,163,184,0.15);
+      box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+    }
+    .card h2 {
+      font-size:16px;
+      margin:0 0 10px;
+      font-weight:500;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+    }
+    .grid-tiles {
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+      gap:10px;
+      margin-top:6px;
+    }
+    .tile {
+      padding:10px 10px 8px;
+      border-radius:12px;
+      background: radial-gradient(circle at top left, rgba(30,64,175,0.6), rgba(15,23,42,1));
+      border:1px solid rgba(148,163,184,0.18);
+    }
+    .tile label {
+      font-size:11px;
+      text-transform:uppercase;
+      color:var(--text-muted);
+      letter-spacing:0.08em;
+    }
+    .tile .value {
+      font-size:18px;
+      margin-top:4px;
+      font-weight:600;
+    }
+    .pill {
+      font-size:11px;
+      padding:2px 6px;
+      border-radius:999px;
+      border:1px solid rgba(148,163,184,0.4);
+      color:var(--text-muted);
+    }
+    .pill.green { border-color:rgba(34,197,94,0.7); color:#bbf7d0; }
+    .pill.red { border-color:rgba(239,68,68,0.7); color:#fecaca; }
+    .pill.yellow { border-color:rgba(234,179,8,0.7); color:#facc15; }
+
+    .chart-wrapper {
+      margin-top:10px;
+      background: radial-gradient(circle at top left, rgba(15,118,110,0.4), rgba(15,23,42,1));
+      border-radius:14px;
+      padding:6px 10px 10px;
+      border:1px solid rgba(148,163,184,0.2);
+    }
+
+    .row {
+      display:flex;
+      gap:12px;
+      flex-wrap:wrap;
+    }
+
+    .sim-controls label {
+      display:block;
+      font-size:12px;
+      margin:6px 0 2px;
+    }
+    .sim-controls input[type=range] {
+      width:100%;
+    }
+    button {
+      border:none;
+      border-radius:999px;
+      padding:8px 14px;
+      font-size:12px;
+      background:linear-gradient(to right,#22c55e,#16a34a);
+      color:#e5e7eb;
+      cursor:pointer;
+      margin-top:8px;
+      font-weight:500;
+    }
+    button.secondary {
+      background:transparent;
+      border:1px solid rgba(148,163,184,0.6);
+    }
+    button:disabled {
+      opacity:0.5;
+      cursor:not-allowed;
+    }
+
+    .detect-body {
+      display:flex;
+      gap:12px;
+      flex-wrap:wrap;
+    }
+    .detect-thumb {
+      width:120px;
+      height:120px;
+      border-radius:14px;
+      overflow:hidden;
+      border:1px solid rgba(148,163,184,0.3);
+      background:#020617;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:11px;
+      color:var(--text-muted);
+    }
+    .detect-thumb img {
+      width:100%;
+      height:100%;
+      object-fit:cover;
+    }
+    .detect-info {
+      flex:1;
+      min-width:180px;
+      font-size:13px;
+    }
+    .detect-info h3 {
+      margin:0 0 4px;
+      font-size:14px;
+    }
+    .detect-info ul {
+      padding-left:18px;
+      margin:4px 0;
+    }
+    .small {
+      font-size:11px;
+      color:var(--text-muted);
+    }
+    .badge-soft {
+      font-size:11px;
+      padding:2px 8px;
+      border-radius:999px;
+      background:rgba(37,99,235,0.2);
+      color:#bfdbfe;
+      border:1px solid rgba(59,130,246,0.7);
+    }
+    input[type=file] {
+      font-size:11px;
+      color:var(--text-muted);
+    }
+    .section-title {
+      font-size:13px;
+      text-transform:uppercase;
+      letter-spacing:0.16em;
+      color:var(--text-muted);
+      margin-bottom:4px;
+    }
+  </style>
+</head>
+<body>
+<header>
+  <h1>
+    🌾 Phytobiome for Ragi
+    <span class="badge">Local demo · ESP32 + CNN</span>
+  </h1>
+  <span class="small">Node: <b id="nodeLabel">node_01</b></span>
+</header>
+
+<main>
+  <div class="layout">
+
+    <!-- LEFT: LIVE SENSORS + CHARTS + SIM -->
+    <section class="card">
+      <h2>
+        Live Field Conditions
+        <span id="healthPill" class="pill">No data yet</span>
+      </h2>
+      <div class="grid-tiles">
+        <div class="tile">
+          <label>Soil moisture</label>
+          <div class="value"><span id="moistVal">--</span> %</div>
+        </div>
+        <div class="tile">
+          <label>Air temp / RH</label>
+          <div class="value"><span id="airTempVal">--</span>°C · <span id="airHumVal">--</span>%</div>
+        </div>
+        <div class="tile">
+          <label>Soil temperature</label>
+          <div class="value"><span id="soilTempVal">--</span>°C</div>
+        </div>
+        <div class="tile">
+          <label>NPK index</label>
+          <div class="value"><span id="npkVal">--</span></div>
+        </div>
+      </div>
+
+      <div class="chart-wrapper" style="margin-top:14px;">
+        <div class="section-title">Trends (last readings)</div>
+        <canvas id="moistChart" height="80"></canvas>
+        <canvas id="tempChart" height="80" style="margin-top:8px;"></canvas>
+      </div>
+
+      <div class="sim-controls" style="margin-top:12px;">
+        <div class="section-title">Local simulator (for demo / if no ESP32)</div>
+        <div class="row">
+          <div style="flex:1;min-width:200px;">
+            <label>Soil moisture: <span id="simMoistLabel">45</span>%</label>
+            <input id="simMoist" type="range" min="0" max="100" value="45">
+            <label>Air temp: <span id="simAirTempLabel">28</span>°C</label>
+            <input id="simAirTemp" type="range" min="10" max="45" value="28">
+            <label>Air humidity: <span id="simAirHumLabel">70</span>%</label>
+            <input id="simAirHum" type="range" min="20" max="100" value="70">
+          </div>
+          <div style="flex:1;min-width:200px;">
+            <label>Soil temp: <span id="simSoilTempLabel">22</span>°C</label>
+            <input id="simSoilTemp" type="range" min="10" max="40" value="22">
+            <label>NPK index: <span id="simNpkLabel">40</span></label>
+            <input id="simNpk" type="range" min="0" max="100" value="40">
+            <button id="btnSendSim">Send simulated reading</button>
+            <button id="btnAutoSim" class="secondary">Start auto (2s)</button>
+            <button id="btnAutoStop" class="secondary" disabled>Stop auto</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: DISEASE DETECTION -->
+    <section class="card">
+      <h2>
+        AI Disease Detection · Ragi Leaf
+        <span id="diseasePill" class="pill">No image yet</span>
+      </h2>
+      <div class="detect-body">
+        <div class="detect-thumb" id="thumbBox">
+          <span>No image</span>
+        </div>
+        <div class="detect-info">
+          <div class="section-title">Upload leaf image</div>
+          <form id="detectForm">
+            <input type="file" id="leafFile" accept="image/*"><br>
+            <button type="submit">Analyze leaf (CNN)</button>
+          </form>
+          <div class="small" style="margin-top:6px;">
+            Tip: use clearly focused ragi leaf images. Non-ragi leaves will be flagged.
+          </div>
+
+          <div id="detectResult" style="margin-top:10px;font-size:13px;line-height:1.4;">
+            <!-- result text goes here -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<script>
+  const nodeId = "node_01";
+
+  // Charts setup
+  const moistCtx = document.getElementById('moistChart').getContext('2d');
+  const tempCtx = document.getElementById('tempChart').getContext('2d');
+
+  const labels = [];
+  const moistData = [];
+  const airTempData = [];
+  const soilTempData = [];
+
+  const moistChart = new Chart(moistCtx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Soil Moisture (%)', data: moistData, fill:false }
+      ]
+    },
+    options: {
+      animation:false,
+      plugins:{ legend:{ labels:{ color:'#e5e7eb', font:{ size:11 }}}},
+      scales:{
+        x:{ ticks:{ color:'#9ca3af', maxRotation:0 }, grid:{ color:'rgba(148,163,184,0.2)' } },
+        y:{ min:0, max:100, ticks:{ color:'#9ca3af' }, grid:{ color:'rgba(148,163,184,0.2)' } }
+      }
+    }
+  });
+
+  const tempChart = new Chart(tempCtx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label:'Air Temp (°C)', data: airTempData, fill:false },
+        { label:'Soil Temp (°C)', data: soilTempData, fill:false }
+      ]
+    },
+    options:{
+      animation:false,
+      plugins:{ legend:{ labels:{ color:'#e5e7eb', font:{ size:11 }}}},
+      scales:{
+        x:{ ticks:{ color:'#9ca3af', maxRotation:0 }, grid:{ color:'rgba(148,163,184,0.2)' } },
+        y:{ ticks:{ color:'#9ca3af' }, grid:{ color:'rgba(148,163,184,0.2)' } }
+      }
+    }
+  });
+
+  function pushReading(r) {
+    if (!r || !r.timestamp_iso) return;
+    const label = new Date(r.timestamp * 1000).toLocaleTimeString();
+
+    labels.push(label);
+    moistData.push(r.soil_moisture ?? 0);
+    airTempData.push(r.air_temp ?? 0);
+    soilTempData.push(r.soil_temp ?? 0);
+
+    if (labels.length > 50) {
+      labels.shift(); moistData.shift(); airTempData.shift(); soilTempData.shift();
+    }
+    moistChart.update();
+    tempChart.update();
+
+    // Tiles
+    document.getElementById('moistVal').textContent = r.soil_moisture != null ? r.soil_moisture.toFixed(1) : '--';
+    document.getElementById('airTempVal').textContent = r.air_temp != null ? r.air_temp.toFixed(1) : '--';
+    document.getElementById('airHumVal').textContent = r.air_humidity != null ? r.air_humidity.toFixed(0) : '--';
+    document.getElementById('soilTempVal').textContent = r.soil_temp != null ? r.soil_temp.toFixed(1) : '--';
+    document.getElementById('npkVal').textContent = r.npk != null ? r.npk.toFixed(0) : '--';
+
+    // Simple health pill based on soil moisture & humidity
+    const pill = document.getElementById('healthPill');
+    pill.className = 'pill';
+    let score = 100;
+    if (r.soil_moisture != null && (r.soil_moisture < 30 || r.soil_moisture > 80)) score -= 25;
+    if (r.air_humidity != null && r.air_humidity > 85) score -= 25;
+    if (r.air_temp != null && (r.air_temp < 18 || r.air_temp > 34)) score -= 25;
+
+    if (score >= 75) {
+      pill.classList.add('green');
+      pill.textContent = 'Field status: GOOD';
+    } else if (score >= 50) {
+      pill.classList.add('yellow');
+      pill.textContent = 'Field status: CAUTION';
+    } else {
+      pill.classList.add('red');
+      pill.textContent = 'Field status: STRESSED';
+    }
+  }
+
+  async function fetchLatest() {
+    try {
+      const res = await fetch(`/api/latest/${nodeId}`);
+      const j = await res.json();
+      if (j && j.status !== 'empty') {
+        pushReading(j);
+      }
+    } catch (e) {
+      console.log('latest error', e);
+    }
+  }
+
+  async function fetchHistory() {
+    try {
+      const res = await fetch(`/api/history/${nodeId}?limit=50`);
+      const arr = await res.json();
+      if (Array.isArray(arr)) {
+        arr.forEach(pushReading);
+      }
+    } catch (e) {
+      console.log('history error', e);
+    }
+  }
+
+  // Simulator
+  const simControls = {
+    simMoist: document.getElementById('simMoist'),
+    simAirTemp: document.getElementById('simAirTemp'),
+    simAirHum: document.getElementById('simAirHum'),
+    simSoilTemp: document.getElementById('simSoilTemp'),
+    simNpk: document.getElementById('simNpk'),
+  };
+  const simLabels = {
+    simMoistLabel: document.getElementById('simMoistLabel'),
+    simAirTempLabel: document.getElementById('simAirTempLabel'),
+    simAirHumLabel: document.getElementById('simAirHumLabel'),
+    simSoilTempLabel: document.getElementById('simSoilTempLabel'),
+    simNpkLabel: document.getElementById('simNpkLabel'),
+  };
+  Object.keys(simControls).forEach(id=>{
+    const ctrl = simControls[id];
+    const lbl = simLabels[id+'Label'] || simLabels[id];
+    ctrl.addEventListener('input', ()=>{
+      lbl.textContent = ctrl.value;
+    });
+  });
+
+  async function sendSim() {
+    const payload = {
+      node_id: nodeId,
+      soil_moisture: Number(simControls.simMoist.value),
+      air_temp: Number(simControls.simAirTemp.value),
+      air_humidity: Number(simControls.simAirHum.value),
+      soil_temp: Number(simControls.simSoilTemp.value),
+      npk: Number(simControls.simNpk.value)
+    };
+    try {
+      await fetch('/api/sensor-data',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(payload)
+      });
+      // locally update chart
+      const ts = Math.floor(Date.now()/1000);
+      pushReading(Object.assign({timestamp:ts,timestamp_iso:new Date().toISOString()},payload));
+    } catch(e) { console.log(e); }
+  }
+
+  document.getElementById('btnSendSim').addEventListener('click', sendSim);
+
+  let autoSim = null;
+  document.getElementById('btnAutoSim').addEventListener('click', ()=>{
+    if (autoSim) return;
+    autoSim = setInterval(sendSim, 2000);
+    document.getElementById('btnAutoSim').disabled = true;
+    document.getElementById('btnAutoStop').disabled = false;
+  });
+  document.getElementById('btnAutoStop').addEventListener('click', ()=>{
+    clearInterval(autoSim);
+    autoSim = null;
+    document.getElementById('btnAutoSim').disabled = false;
+    document.getElementById('btnAutoStop').disabled = true;
+  });
+
+  // Disease detection
+  const detectForm = document.getElementById('detectForm');
+  const leafFile = document.getElementById('leafFile');
+  const detectResult = document.getElementById('detectResult');
+  const diseasePill = document.getElementById('diseasePill');
+  const thumbBox = document.getElementById('thumbBox');
+
+  detectForm.addEventListener('submit', async (ev)=>{
+    ev.preventDefault();
+    const f = leafFile.files[0];
+    if (!f) { alert('Choose an image first'); return; }
+
+    const fd = new FormData();
+    fd.append('image', f);
+    fd.append('node_id', nodeId);
+
+    diseasePill.className = 'pill';
+    diseasePill.textContent = 'Analyzing...';
+
+    try {
+      const res = await fetch('/api/detect',{ method:'POST', body:fd });
+      const j = await res.json();
+      if (j.status !== 'ok') {
+        alert('Error: '+j.error);
+        diseasePill.textContent = 'Error';
+        return;
+      }
+
+      // show thumb
+      thumbBox.innerHTML = `<img src="${j.image_url}" alt="leaf">`;
+
+      const d = j.disease_code;
+      const conf = (j.confidence*100).toFixed(1);
+      diseasePill.className = 'pill';
+      if (d === 'healthy') { diseasePill.classList.add('green'); diseasePill.textContent='Healthy'; }
+      else if (d === 'non_ragi') { diseasePill.classList.add('yellow'); diseasePill.textContent='Non-ragi'; }
+      else { diseasePill.classList.add('red'); diseasePill.textContent=d.replace('_',' '); }
+
+      const rec = j.recommendation || {};
+      const envIssues = (rec.environment_issues || []).map(x=>`<li>${x}</li>`).join('');
+
+      let html = `
+        <h3>${rec.disease_title || j.raw_label} · <span class="badge-soft">${conf}% confidence</span></h3>
+        <div class="small">${rec.disease_description || ''}</div>
+        <div style="margin-top:6px;">
+          <b>Environment:</b> ${rec.environment_summary || '—'}
+          ${envIssues ? `<ul>${envIssues}</ul>` : ''}
+        </div>
+      `;
+
+      if (rec.pesticide_name) {
+        html += `
+          <div style="margin-top:6px;">
+            <b>Recommended fungicide:</b> ${rec.pesticide_name}<br>
+            <b>Dose:</b> ${rec.pesticide_dose || 'see label'}<br>
+            <b>Spray schedule:</b> ${rec.spray_schedule || 'as per label / local recommendation'}
+          </div>`;
+      } 
+      const extra = rec.extra_notes || [];
+      if (extra.length) {
+        html += `<div style="margin-top:6px;"><b>Management notes:</b><ul>${extra.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
+      }
+
+      if (!j.sensor_used) {
+        html += `<div class="small" style="margin-top:4px;">⚠ No live sensor reading found for this node; recommendation is based only on image.</div>`;
+      }
+
+      detectResult.innerHTML = html;
+
+    } catch(e) {
+      console.error(e);
+      diseasePill.textContent='Error';
+      alert('Detection failed. Check server console.');
+    }
+  });
+
+  // Initial load
+  fetchHistory();
+  fetchLatest();
+  setInterval(fetchLatest, 5000);
+</script>
+</body>
+</html>

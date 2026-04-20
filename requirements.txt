@@ -1,0 +1,14 @@
+Flask
+flask-cors
+flask-socketio
+python-socketio
+python-engineio
+eventlet
+
+numpy
+pillow
+scipy
+opencv-python
+matplotlib
+
+tensorflow
